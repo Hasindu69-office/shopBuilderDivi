@@ -126,6 +126,26 @@ class AGS_WC_Shortcode_Products_Count_Simulator extends DSWCP_Shortcode_Products
 		}
 
 		global $dswcp_query_vars;
+
+		// Hash parameters for persistent cache key
+		// We include everything that could influence the query result
+		$params_hash = md5( serialize( [
+			'filter'     => $filter,
+			'value'      => $value,
+			'query_args' => $this->query_args,
+			'attributes' => $this->attributes,
+			'type'       => $this->type,
+			'gets'       => $_GET // Include URL filters as they are injected via simulated GET
+		] ) );
+		$transient_key = 'dsb_cnt_' . $params_hash;
+
+		// Try persistent cache (Transients)
+		$persistent_result = get_transient( $transient_key );
+		if ( false !== $persistent_result ) {
+			$simulatedCountCache[$cacheKey] = (int) $persistent_result;
+			return (int) $persistent_result;
+		}
+
 		if ($filter) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- value is not used, only saved for later restoration
 			if (isset($_GET[$filter])) {
@@ -195,6 +215,8 @@ class AGS_WC_Shortcode_Products_Count_Simulator extends DSWCP_Shortcode_Products
 		}
 
 		$simulatedCountCache[$cacheKey] = (int) $result;
+		// Store in persistent cache for 1 hour
+		set_transient( $transient_key, (int) $result, HOUR_IN_SECONDS );
 		return (int) $result;
 	}
 

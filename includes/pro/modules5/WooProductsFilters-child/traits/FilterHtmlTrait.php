@@ -6,6 +6,12 @@ defined('ABSPATH') || exit;
 trait FilterHtmlTrait {
 	
 	function get_filter_html($attrs) {
+		// Optimization: Don't calculate filters during WooCommerce AJAX fragment updates (Mini-Cart)
+		// These requests are frequent and don't need the filter sidebar to be re-rendered/calculated.
+		if ( isset( $_GET['wc-ajax'] ) && $_GET['wc-ajax'] === 'get_refreshed_fragments' ) {
+			return '';
+		}
+
 		switch ( $attrs['choose_filter'] ) {
 			case 'category':
 				return $this->category_display($attrs);
